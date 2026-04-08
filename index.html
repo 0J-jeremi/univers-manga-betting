@@ -1,1 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNIVERS MANGA - OFFICIEL</title>
+    <script src="https://tailwindcss.com"></script>
+    <link href="https://cloudflare.com" rel="stylesheet">
+    <style>
+        :root { --manga-red: #ff003c; --manga-blue: #00d2ff; }
+        body { background: #050505; color: white; font-family: 'Arial', sans-serif; overflow-x: hidden; }
+        .bg-manga { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(45deg, #050505 30%, #1a1a1a 100%); z-index: -1; }
+        .glass-card { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 15px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8); }
+        .btn-manga { background: linear-gradient(90deg, var(--manga-red), #b3002a); transition: 0.3s; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%); }
+        .admin-badge { background: gold; color: black; font-size: 0.6rem; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="bg-manga"></div>
 
+    <!-- ÉCRAN D'INSCRIPTION -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-6">
+        <div class="glass-card p-8 w-full max-w-md animate__animated animate__fadeIn">
+            <h1 class="text-3xl font-black italic text-center mb-6">UNIVERS <span class="text-red-600">MANGA</span></h1>
+            <div id="step-1">
+                <p class="text-center mb-4 text-sm">Fais-tu partie de la communauté WhatsApp ?</p>
+                <div class="flex flex-col gap-3">
+                    <button onclick="document.getElementById('step-1').classList.add('hidden'); document.getElementById('step-2').classList.remove('hidden');" class="btn-manga py-3 font-bold">OUI, ACCÉDER</button>
+                    <a href="https://wa.me" class="bg-gray-800 py-3 rounded text-sm text-center">NON, REJOINDRE</a>
+                </div>
+            </div>
+            <div id="step-2" class="hidden">
+                <input type="text" id="username" placeholder="Pseudo Otaku" class="w-full bg-black border border-gray-700 p-3 rounded mb-4 text-white">
+                <button onclick="login()" class="btn-manga w-full py-3 font-bold uppercase italic text-white">Créer mon compte</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD PRINCIPAL -->
+    <main id="main-app" class="hidden pb-20">
+        <header class="p-6 flex justify-between items-center border-b border-gray-800 sticky top-0 bg-black z-50">
+            <div>
+                <h2 class="font-black italic text-xl">U-MANGA</h2>
+                <span id="role-display" class="admin-badge hidden">CRÉATEUR</span>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-gray-400 font-bold uppercase">Solde Zenis</p>
+                <p id="zenis-balance" class="text-2xl font-black text-yellow-400">0 🪙</p>
+            </div>
+        </header>
+
+        <nav class="flex overflow-x-auto gap-4 p-4 no-scrollbar">
+            <button onclick="showPage('betting')" class="btn-manga px-6 py-2 flex-shrink-0">BETTING</button>
+            <button onclick="showPage('channel')" class="bg-blue-600 px-6 py-2 rounded flex-shrink-0 font-bold">CHANNEL</button>
+            <button id="admin-menu-btn" onclick="showPage('admin')" class="bg-gray-700 px-6 py-2 rounded flex-shrink-0 font-bold hidden">GESTION</button>
+        </nav>
+
+        <section id="page-betting" class="p-6 animate__animated animate__fadeIn">
+            <h3 class="text-xl font-bold mb-4">MATCHS À VENIR</h3>
+            <div class="glass-card p-4 mb-4">
+                <p class="text-center font-bold mb-4">Goku vs Naruto</p>
+                <input type="number" id="bet-amount" placeholder="Mise (Min 50)" class="w-full bg-black border border-gray-700 p-2 rounded mb-2 text-center text-yellow-500">
+                <button onclick="placeBet()" class="w-full py-2 bg-white text-black font-black uppercase text-sm rounded">Parier</button>
+            </div>
+        </section>
+
+        <section id="page-channel" class="p-6 hidden animate__animated animate__fadeIn">
+            <h3 class="text-xl font-bold mb-4">UNIVERS CHANNEL</h3>
+            <div class="glass-card p-4">Bienvenue sur le channel officiel !</div>
+        </section>
+
+        <section id="page-admin" class="p-6 hidden animate__animated animate__fadeIn">
+            <h3 class="text-xl font-bold mb-4 text-yellow-500">PANNEAU CRÉATEUR</h3>
+            <p class="text-sm">Ici tu pourras gérer les membres et les matchs.</p>
+        </section>
+    </main>
+
+    <!-- ZONE DE SAUVEGARDE FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://gstatic.com";
+
+        // REMPLACE LES LIGNES CI-DESSOUS PAR TES INFOS FIREBASE
+        const firebaseConfig = {
+            apiKey: "TON_API_KEY",
+            authDomain: "TON_://firebaseapp.com",
+            projectId: "TON_PROJET",
+            storageBucket: "TON_://appspot.com",
+            messagingSenderId: "TON_ID",
+            appId: "TON_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        window.login = async function() {
+            const name = document.getElementById('username').value.trim();
+            if(name.length < 3) return alert("Pseudo trop court !");
+            const userRef = doc(db, "users", name);
+            const userSnap = await getDoc(userRef);
+            let userData;
+            if (userSnap.exists()) { userData = userSnap.data(); } 
+            else {
+                userData = { name: name, zenis: 1000, role: name.toLowerCase() === "jeremy syagh" ? "creator" : "member" };
+                await setDoc(userRef, userData);
+            }
+            window.currentUser = userData;
+            updateUI();
+        };
+
+        window.placeBet = async function() {
+            const amount = parseInt(document.getElementById('bet-amount').value);
+            if(amount >= 50 && window.currentUser.zenis >= amount) {
+                window.currentUser.zenis -= amount;
+                await updateDoc(doc(db, "users", window.currentUser.name), { zenis: window.currentUser.zenis });
+                updateUI();
+                alert("Pari enregistré !");
+            } else { alert("Zenis insuffisants !"); }
+        };
+
+        window.showPage = function(id) {
+            document.getElementById('page-betting').classList.add('hidden');
+            document.getElementById('page-channel').classList.add('hidden');
+            document.getElementById('page-admin').classList.add('hidden');
+            document.getElementById('page-'+id).classList.remove('hidden');
+        };
+
+        function updateUI() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('zenis-balance').innerText = window.currentUser.zenis + " 🪙";
+            if(window.currentUser.role === "creator") {
+                document.getElementById('admin-menu-btn').classList.remove('hidden');
+                document.getElementById('role-display').classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
