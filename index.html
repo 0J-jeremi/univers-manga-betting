@@ -101,7 +101,7 @@
             let userData;
             if (userSnap.exists()) { userData = userSnap.data(); } 
             else {
-                userData = { name: name, zenis: 1000, role: name.toLowerCase() === "jeremy syagh" ? "creator" : "member" };
+                userData = { name: name, zenis: 1000, role: name.toLowerCase() === "ton_pseudo" ? "creator" : "member" };
                 await setDoc(userRef, userData);
             }
             window.currentUser = userData;
